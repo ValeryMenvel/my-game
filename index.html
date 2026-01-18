@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <!-- КРИТИЧЕСКИ ВАЖНЫЕ МЕТА-ТЕГИ ДЛЯ ПОЛНОЭКРАННОЙ ИГРЫ -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    
+    <title>Вечера на Школьной близ магазина</title>
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- VK Bridge для Mini Apps (если нужно) -->
+    <!-- <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script> -->
+    
+    <!-- Инлайн стили для гарантии -->
+    <style>
+        /* ЖЕСТКИЙ СБРОС ВСЕХ ОТСТУПОВ И СКРОЛЛА */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            width: 100% !important;
+            height: 100% !important;
+            overflow: hidden !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            background: #000 !important;
+            touch-action: none !important;
+        }
+        
+        /* Убираем скроллбары на всех платформах */
+        ::-webkit-scrollbar {
+            display: none !important;
+            width: 0 !important;
+            height: 0 !important;
+            background: transparent !important;
+        }
+        
+        /* Для iOS - предотвращаем bounce эффект */
+        body.ios-fix {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* Убираем выделение текста */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- КОНТЕЙНЕР ИГРЫ - ЗАНИМАЕТ 100% ЭКРАНА -->
+    <div id="game-container">
+        <!-- CANVAS ДЛЯ ИГРЫ -->
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- МЕНЮ ИГРЫ (изначально скрыто) -->
+        <div id="game-menu" class="overlay">
+            <h1>Вечера на Школьной близ магазина</h1>
+            <div class="menu-buttons">
+                <button id="start-btn" class="menu-btn">НАЧАТЬ ИГРУ</button>
+                <button id="info-btn" class="menu-btn" onclick="document.getElementById('about-page').style.display = 'flex'">ОБ ИГРЕ</button>
+            </div>
+            <div class="high-score">
+                🏆 РЕКОРД: <span id="high-score-value">0</span>
+            </div>
+        </div>
+
+        <!-- Об игре -->
+        <div id="about-page" class="overlay" style="display: none">
+            <h1>ТПСЗ</h1>
+            <h3>ТАЛАКОВСКИЙ ПРИЛОЖЕНИЯ СТРОИТЕЛЬНЫЙ ЗАВОД</h3>
+            <h3>----------</h3>
+            <h3>Представляет</h3>
+            <h3>----------</h3>
+            <h1>Вечера на Школьной близ магазина</h1>
+            <h2>В этой игре ты вершишь судьбы при помощи 40ка литрового бидона!</h2>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="
+                document.getElementById('about-page').style.display = 'none';
+                document.getElementById('game-menu').style.display = 'flex';
+                ">Назад</сbutton>
+            </div>
+        </div>
+
+        
+        <!-- ЭКРАН ПАУЗЫ -->
+        <div id="pause-menu" class="overlay" style="display: none;">
+            <h2>⏸️ ПАУЗА</h2>
+            <div class="menu-buttons">
+                <button id="resume-btn" class="menu-btn">ПРОДОЛЖИТЬ</button>
+                <button class="menu-btn" onclick="
+                    document.getElementById('pause-menu').style.display = 'none';
+                    document.getElementById('game-menu').style.display = 'flex';
+                    ">В МЕНЮ</сbutton>
+            </div>
+        </div>
+        
+        <!-- ЭКРАН GAME OVER -->
+        <div id="game-over" class="overlay" style="display: none;">
+            <h2>💀 ИГРА ОКОНЧЕНА</h2>
+            <div class="score-display">
+                <div class="score-item">🎯 СЧЕТ: <span id="final-score">0</span></div>
+                <div class="score-item">🏆 РЕКОРД: <span id="best-score">0</span></div>
+            </div>
+            <div class="menu-buttons">
+                <button id="play-again-btn" class="menu-btn">🔄 ИГРАТЬ СНОВА</button>
+                <button class="menu-btn" onclick="
+                    document.getElementById('game-over').style.display = 'none';
+                    document.getElementById('game-menu').style.display = 'flex';
+                    ">В МЕНЮ</сbutton>
+            </div>
+        </div>
+        
+        <!-- UI ЭЛЕМЕНТЫ ВО ВРЕМЯ ИГРЫ -->
+        <div id="game-ui" style="display: none;">
+            <div class="score-display">
+                <div class="score">🎯 <span id="current-score">0</span></div>
+                <div class="lives">❤️ <span id="lives-count">3</span></div>
+                <div class="level">⭐ <span id="current-level">1</span></div>
+            </div>
+            
+            <!-- КНОПКА ПАУЗЫ -->
+            <button id="pause-btn" class="ui-btn">⏸️</button>
+        </div>
+        
+        <!-- ОТЛАДОЧНАЯ ИНФОРМАЦИЯ (только для разработки) -->
+        <div id="debug-info" class="debug-panel">
+            <div>📱 <span id="screen-size">0x0</span></div>
+            <div>🎮 <span id="game-state">меню</span></div>
+            <div>👆 <span id="touch-count">0</span></div>
+        </div>
+    </div>
+    
+    <!-- ПОДКЛЮЧЕНИЕ СКРИПТОВ -->
+    <script src="fix-scroll.js"></script> <!-- Раскомментируй если нужно -->
+    <script src="game.js"></script>
+    
+    <!-- СКРИПТ ДЛЯ УПРАВЛЕНИЯ МЕНЮ -->
+    <script>
+        // Определяем iOS
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+            document.body.classList.add('ios-fix');
+            console.log('📱 iOS устройство - применяем фиксы');
+        }
+        
+        // Принудительно убираем скролл при загрузке
+        document.addEventListener('DOMContentLoaded', () => {
+            // Жесткий фикс скролла
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+            
+            // Убираем возможность выделения текста
+            document.body.style.userSelect = 'none';
+            document.body.style.webkitUserSelect = 'none';
+            
+            // Предотвращаем контекстное меню (долгое нажатие)
+            document.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                return false;
+            });
+            
+            // Предотвращаем масштабирование жестами
+            document.addEventListener('touchmove', (e) => {
+                if (e.scale !== 1) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            
+            // Фикс для iOS - предотвращаем bounce
+            if (isIOS) {
+                document.body.style.position = 'fixed';
+                document.body.style.width = '100%';
+                document.body.style.height = '100%';
+            }
+            
+            console.log('✅ Скролл заблокирован, игра полноэкранная');
+        });
+        
+        // Предотвращаем скролл при касании canvas
+        const canvas = document.getElementById('gameCanvas');
+        if (canvas) {
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+            }, { passive: false });
+        }
+        
+        // Управление меню
+        document.getElementById('start-btn')?.addEventListener('click', () => {
+            if (window.game) {
+                window.game.startGame();
+                hideMenu();
+                showGameUI();
+            }
+        });
+        
+        document.getElementById('pause-btn')?.addEventListener('click', () => {
+            if (window.game) {
+                window.game.togglePause();
+                document.getElementById('pause-menu').style.display = 'flex';
+            }
+        });
+        
+        document.getElementById('resume-btn')?.addEventListener('click', () => {
+            if (window.game) {
+                window.game.togglePause();
+                document.getElementById('pause-menu').style.display = 'none';
+            }
+        });
+        
+        document.getElementById('play-again-btn')?.addEventListener('click', () => {
+            if (window.game) {
+                window.game.restartGame();
+                document.getElementById('game-over').style.display = 'none';
+                showGameUI();
+            }
+        });
+        
+        function hideMenu() {
+            document.getElementById('game-menu').style.display = 'none';
+        }
+        
+        function showGameUI() {
+            document.getElementById('game-ui').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
